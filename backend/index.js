@@ -35,8 +35,10 @@ async function ensureAdmin() {
   console.log('تم إنشاء/تحديث حساب الأدمن');
 }
 
+// Fail fast and loudly instead of hanging on DNS/SRV when the cluster is unreachable.
+console.log('mongo target:', mongoUri.replace(/\/\/([^:]+):[^@]+@/, '//$1:***@'));
 mongoose
-  .connect(mongoUri)
+  .connect(mongoUri, { serverSelectionTimeoutMS: 10000 })
   .then(async () => {
     await seedCategories();
     await ensureAdmin().catch((e) => console.error('admin bootstrap:', e.message));
