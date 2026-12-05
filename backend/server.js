@@ -771,6 +771,32 @@ app.get('/jobs/search', authenticate, verificationGate, async (req, res) => {
     const sortBy = ['near', 'new', 'cheap'].includes(req.query.sort) ? req.query.sort : (hasPoint ? 'near' : 'new');
     if (sortBy === 'cheap') jobs.sort((a, b) => (a.salary ?? a.agreedPrice ?? 1e15) - (b.salary ?? b.agreedPrice ?? 1e15));
     else if (sortBy === 'new') jobs.sort((a, b) => String(b._id).localeCompare(String(a._id)));
+    // بيانات الثقة عن صاحب الطلب: من هو، وهل يُعتمد عليه — بلا اختراع أرقام
+    try {
+      const ownerIds = [...new Set(jobs.map((j) => j.ownerId).filter(Boolean).map(String))];
+      if (ownerIds.length) {
+        const owners = await User.find({ _id: { $in: ownerIds } }, 'name ratings verified');
+        const doneRows = await Job.aggregate([
+          { $match: { ownerId: { $in: ownerIds.map((id) => new mongoose.Types.ObjectId(id)) }, status: 'completed' } },
+          { $group: { _id: '$ownerId', n: { $sum: 1 } } },
+        ]);
+        const doneByOwner = doneRows.reduce((m, r) => { m[String(r._id)] = r.n; return m; }, {});
+        const trustByOwner = owners.reduce((m, o) => {
+          const scores = (o.ratings || []).map((r) => r.score).filter((x) => typeof x === 'number');
+          m[String(o._id)] = {
+            ownerName: o.name || '',
+            ownerVerified: !!o.verified,
+            ownerRating: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
+            ownerRatingCount: scores.length,
+            ownerCompletedJobs: doneByOwner[String(o._id)] || 0,
+          };
+          return m;
+        }, {});
+        jobs.forEach((j) => {
+          Object.assign(j, trustByOwner[String(j.ownerId)] || { ownerName: '', ownerVerified: false, ownerRating: null, ownerRatingCount: 0, ownerCompletedJobs: 0 });
+        });
+      }
+    } catch (e) { console.error('owner trust enrichment failed', e.message); }
     res.status(200).json(jobs.slice((page - 1) * limit, page * limit));
   } catch (error) { fail(res, 500, 'تعذر البحث', error); }
 });
