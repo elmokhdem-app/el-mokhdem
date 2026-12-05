@@ -319,6 +319,32 @@ const seedAreas = async () => {
   if (missing.length) await Area.insertMany(missing);
 };
 const areaById = async (id) => { if (typeof id !== 'string' || !id) return null; await seedAreas(); return Area.findOne({ id, enabled: true }); };
+// بيانات الثقة عن أصحاب الطلبات من مصادرها الحقيقية: التقييمات من مجموعة Rating، لا أرقام مخترعة
+const ownerTrustFor = async (ownerIds) => {
+  const ids = [...new Set(ownerIds.filter(Boolean).map(String))];
+  const out = {};
+  if (!ids.length) return out;
+  const [owners, ratingRows, doneRows] = await Promise.all([
+    User.find({ _id: { $in: ids } }, 'name verified areaId'),
+    Rating.aggregate([{ $match: { rateeId: { $in: ids } } }, { $group: { _id: '$rateeId', n: { $sum: 1 }, avg: { $avg: '$score' } } }]),
+    Job.aggregate([{ $match: { ownerId: { $in: ids }, status: 'completed' } }, { $group: { _id: '$ownerId', n: { $sum: 1 } } }]),
+  ]);
+  const rBy = ratingRows.reduce((m, r) => { m[String(r._id)] = r; return m; }, {});
+  const dBy = doneRows.reduce((m, r) => { m[String(r._id)] = r.n; return m; }, {});
+  const areaIds = [...new Set(owners.map((o) => o.areaId).filter(Boolean))];
+  const areas = areaIds.length ? await Area.find({ id: { $in: areaIds } }, 'id nameAr govNameAr') : [];
+  const aBy = areas.reduce((m, a) => { m[a.id] = a; return m; }, {});
+  owners.forEach((o) => {
+    const r = rBy[String(o._id)]; const a = o.areaId ? aBy[o.areaId] : null;
+    out[String(o._id)] = {
+      ownerName: o.name || '', ownerVerified: !!o.verified,
+      ownerRating: r ? Math.round(r.avg * 10) / 10 : null, ownerRatingCount: r ? r.n : 0,
+      ownerCompletedJobs: dBy[String(o._id)] || 0,
+      ownerArea: a ? [a.nameAr, a.govNameAr].filter(Boolean).join('، ') : '',
+    };
+  });
+  return out;
+};
 const publicCategories = async () => { await seedCategories(); return (await Category.find({ enabled: true }).sort({ order: 1 })).map((c) => ({ section: 'services', ...c.toObject() })); };
 
 // المستندات الناقصة لمقدم الخدمة في فئة (لم تُرفع، أو قيد المراجعة، أو مرفوضة، أو سنوات الخبرة أقل من المطلوب)
@@ -773,29 +799,9 @@ app.get('/jobs/search', authenticate, verificationGate, async (req, res) => {
     else if (sortBy === 'new') jobs.sort((a, b) => String(b._id).localeCompare(String(a._id)));
     // بيانات الثقة عن صاحب الطلب: من هو، وهل يُعتمد عليه — بلا اختراع أرقام
     try {
-      const ownerIds = [...new Set(jobs.map((j) => j.ownerId).filter(Boolean).map(String))];
-      if (ownerIds.length) {
-        const owners = await User.find({ _id: { $in: ownerIds } }, 'name ratings verified');
-        const doneRows = await Job.aggregate([
-          { $match: { ownerId: { $in: ownerIds.map((id) => new mongoose.Types.ObjectId(id)) }, status: 'completed' } },
-          { $group: { _id: '$ownerId', n: { $sum: 1 } } },
-        ]);
-        const doneByOwner = doneRows.reduce((m, r) => { m[String(r._id)] = r.n; return m; }, {});
-        const trustByOwner = owners.reduce((m, o) => {
-          const scores = (o.ratings || []).map((r) => r.score).filter((x) => typeof x === 'number');
-          m[String(o._id)] = {
-            ownerName: o.name || '',
-            ownerVerified: !!o.verified,
-            ownerRating: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
-            ownerRatingCount: scores.length,
-            ownerCompletedJobs: doneByOwner[String(o._id)] || 0,
-          };
-          return m;
-        }, {});
-        jobs.forEach((j) => {
-          Object.assign(j, trustByOwner[String(j.ownerId)] || { ownerName: '', ownerVerified: false, ownerRating: null, ownerRatingCount: 0, ownerCompletedJobs: 0 });
-        });
-      }
+      const trustByOwner = await ownerTrustFor(jobs.map((j) => j.ownerId));
+      const none = { ownerName: '', ownerVerified: false, ownerRating: null, ownerRatingCount: 0, ownerCompletedJobs: 0, ownerArea: '' };
+      jobs.forEach((j) => { Object.assign(j, trustByOwner[String(j.ownerId)] || none); });
     } catch (e) { console.error('owner trust enrichment failed', e.message); }
     res.status(200).json(jobs.slice((page - 1) * limit, page * limit));
   } catch (error) { fail(res, 500, 'تعذر البحث', error); }
@@ -841,6 +847,7 @@ app.get('/jobs/:id', authenticate, loadJob, jobViewGate, async (req, res) => {
     const owner = await User.findById(job.ownerId, 'name');
     const out = job.toObject();
     out.ownerName = owner && owner.name;
+    try { Object.assign(out, (await ownerTrustFor([job.ownerId]))[String(job.ownerId)] || {}); } catch (e) { console.error('owner trust failed', e.message); }
     const viewer = await User.findById(uid, 'role');
     const isAdmin = !!viewer && viewer.role === 'admin';
     if (!isOwner && !isAssigned && !isAdmin) out.location = roundLoc(out.location); // العنوان الدقيق للطرفين فقط
