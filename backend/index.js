@@ -19,10 +19,27 @@ function buildMongoUri() {
 }
 const mongoUri = buildMongoUri();
 
+// Optional bootstrap: when ADMIN_EMAIL and ADMIN_PASSWORD are present, create or update that admin
+// account at startup so the owner never has to run a script by hand.
+async function ensureAdmin() {
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) return;
+  const bcrypt = require('bcrypt');
+  const { User } = require('./server');
+  const password = await bcrypt.hash(ADMIN_PASSWORD, 10);
+  await User.updateOne(
+    { email: ADMIN_EMAIL.toLowerCase() },
+    { $set: { name: 'Admin', password, role: 'admin' } },
+    { upsert: true }
+  );
+  console.log('تم إنشاء/تحديث حساب الأدمن');
+}
+
 mongoose
   .connect(mongoUri)
   .then(async () => {
     await seedCategories();
+    await ensureAdmin().catch((e) => console.error('admin bootstrap:', e.message));
     app.listen(PORT, () => console.log(`الخادم يعمل على المنفذ ${PORT}`));
   })
   .catch((err) => {
