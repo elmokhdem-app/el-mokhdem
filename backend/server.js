@@ -3,6 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const helmet = require('helmet');
@@ -394,6 +395,80 @@ const authenticate = async (req, res, next) => {
 // إعدادات الأسواق المفعّلة (بيانات عامة بلا أسرار): اللغة والعملة والمدينة الافتراضية
 app.get('/config', (req, res) => {
   res.status(200).json({ defaultMarket: DEFAULT_MARKET, markets: publicMarkets() });
+});
+
+// ---------- إعادة التعيين بالبريد: الكود جاهز، والمفتاح بيد المالك ----------
+// لا يعمل شيء من هذا قبل أن يُضبط EMAIL_RESET_ENABLED=true مع مزوّد بريد حقيقي.
+const emailResetOn = () => process.env.EMAIL_RESET_ENABLED === 'true';
+const ResetTokenSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, index: true },
+  tokenHash: { type: String, index: true },
+  expiresAt: Date,
+  usedAt: Date,
+  createdAt: { type: Date, default: Date.now },
+});
+const ResetToken = mongoose.model('PasswordResetToken', ResetTokenSchema);
+const resetAttempts = new Map(); // حد بسيط في الذاكرة: 5 محاولات في الساعة لكل بريد
+
+async function sendResetEmail(to, link) {
+  // Resend: مفتاح واحد وطلب واحد. أي مزوّد آخر يُضاف هنا وحده.
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error('no email provider configured');
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: process.env.RESET_FROM || 'المخدم <noreply@mukhdm.app>',
+      to: [to],
+      subject: 'إعادة تعيين كلمة المرور - المخدم',
+      html: `<div dir="rtl" style="font-family:sans-serif"><p>طلبت إعادة تعيين كلمة المرور.</p><p><a href="${link}">اضغط هنا لتعيين كلمة مرور جديدة</a></p><p>الرابط صالح ساعة واحدة، ولمرة واحدة. إن لم تطلب ذلك، تجاهل هذه الرسالة.</p></div>`,
+    }),
+  });
+  if (!r.ok) throw new Error('email provider rejected the message');
+}
+
+app.post('/auth/forgot-password', authLimiter, async (req, res) => {
+  if (!emailResetOn()) return res.status(503).json({ code: 'email_reset_disabled', message: 'إرسال رابط إعادة التعيين غير مفعّل بعد.' });
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!email) return res.status(400).json({ message: 'البريد مطلوب' });
+  const now = Date.now();
+  const hit = resetAttempts.get(email) || { count: 0, reset: now + 3600000 };
+  if (hit.reset < now) { hit.count = 0; hit.reset = now + 3600000; }
+  hit.count += 1; resetAttempts.set(email, hit);
+  if (hit.count > 5) return res.status(429).json({ message: 'محاولات كثيرة. جرّب بعد ساعة.' });
+  try {
+    const u = await User.findOne({ email });
+    // نفس الرد دائما: لا نكشف إن كان البريد مسجلا أم لا
+    if (u) {
+      const raw = crypto.randomBytes(32).toString('hex');
+      await ResetToken.create({ userId: u._id, tokenHash: crypto.createHash('sha256').update(raw).digest('hex'), expiresAt: new Date(now + 3600000) });
+      const link = `${process.env.FRONTEND_URL || 'https://elmokhdem-app.github.io'}/?reset=${raw}`;
+      await sendResetEmail(email, link);
+    }
+    res.status(200).json({ ok: true });
+  } catch (e) {
+    // فشل الإرسال لا يُعلن للمستخدم، لكنه يُسجل
+    console.error('reset email failed', e.message);
+    res.status(200).json({ ok: true });
+  }
+});
+
+app.post('/auth/reset-password', authLimiter, async (req, res) => {
+  if (!emailResetOn()) return res.status(503).json({ code: 'email_reset_disabled', message: 'إرسال رابط إعادة التعيين غير مفعّل بعد.' });
+  const { token, password } = req.body;
+  if (!token || !password || String(password).length < 8) return res.status(400).json({ message: 'الرابط غير صالح أو كلمة المرور قصيرة' });
+  try {
+    const hash = crypto.createHash('sha256').update(String(token)).digest('hex');
+    const row = await ResetToken.findOne({ tokenHash: hash, usedAt: null, expiresAt: { $gt: new Date() } });
+    if (!row) return res.status(400).json({ message: 'الرابط منته أو مستخدم' });
+    const u = await User.findById(row.userId);
+    if (!u) return res.status(400).json({ message: 'الرابط غير صالح' });
+    u.password = await bcrypt.hash(password, saltRounds);
+    await u.save();
+    row.usedAt = new Date();
+    await row.save();
+    res.status(200).json({ ok: true });
+  } catch (e) { fail(res, 500, 'حدث خطأ', e); }
 });
 
 // تسجيل مستخدم جديد مع تحقق شامل من البيانات
