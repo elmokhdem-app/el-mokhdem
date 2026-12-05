@@ -1133,6 +1133,23 @@ const requireAdmin = async (req, res, next) => {
     req.user = u; next();
   } catch (e) { fail(res, 500, 'حدث خطأ', e); }
 };
+// إعادة تعيين كلمة مرور مستخدم: الأدمن يصدر كلمة مؤقتة يعطيها له بنفسه.
+// لا يُرسل شيء بالبريد بعد: لا توجد خدمة إرسال مفعّلة.
+app.post('/admin/users/:id/reset-password', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const u = await User.findById(req.params.id);
+    if (!u) return fail(res, 404, 'المستخدم غير موجود');
+    if (u.role === 'admin' && String(u._id) !== String(req.user._id)) return fail(res, 403, 'لا يمكن إعادة تعيين كلمة مرور مدير آخر');
+    // كلمة مؤقتة تُقرأ على الهاتف: بلا حروف متشابهة (l/1، o/0)
+    const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let temp = '';
+    for (let i = 0; i < 10; i += 1) temp += alphabet[Math.floor(Math.random() * alphabet.length)];
+    u.password = await bcrypt.hash(temp, saltRounds);
+    await u.save();
+    res.status(200).json({ ok: true, userId: String(u._id), name: u.name || '', tempPassword: temp });
+  } catch (e) { fail(res, 500, 'حدث خطأ', e); }
+});
+
 const avgOf = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);
 const countBy = (docs, key) => docs.reduce((m, d) => { m[d._id || 'none'] = d.n; return m; }, {});
 
