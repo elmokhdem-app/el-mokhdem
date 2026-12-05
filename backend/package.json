@@ -1,0 +1,31 @@
+{
+  "name": "el-mokhdem-backend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "المخدَم - خادم Node/Express/MongoDB",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check server.js && node --check index.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node test/smoke.test.js && node test/cycle.test.js && node test/categories.test.js && node test/admin.test.js && node test/ikram.test.js && node test/ikram-catalog.test.js && node test/admin-categories.test.js && node test/policy.test.js && node test/commerce.test.js && node test/materials.test.js && node test/areas.test.js && node test/reviews.test.js && node test/market-prices.test.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "express-validator": "^7.2.0",
+    "firebase-admin": "^12.7.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.2"
+  }
+}

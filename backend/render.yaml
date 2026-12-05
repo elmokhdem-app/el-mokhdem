@@ -1,0 +1,33 @@
+# Render Blueprint for the El-Mokhdem API (free web service, Frankfurt).
+# Put this file at the root of the repo that Render builds (rootDir points at the backend).
+services:
+  - type: web
+    name: el-mokhdem-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PORT
+        value: "10000"
+      - key: MONGO_USER
+        value: elmokhdem_api
+      - key: MONGO_HOST
+        value: elmokhdem.gq52dxr.mongodb.net
+      - key: MONGO_DB
+        value: elmokhdem
+      - key: MONGO_PASS
+        sync: false          # set in the dashboard: Atlas database user password only
+      - key: SECRET_KEY
+        generateValue: true  # Render generates a 32+ char secret
+      - key: FRONTEND_URL
+        sync: false          # the Cloudflare Pages URL, e.g. https://el-mokhdem.pages.dev
+      - key: AUTH_RATE_LIMIT
+        value: "10"
+      - key: GENERAL_RATE_LIMIT
+        value: "300"
