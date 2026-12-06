@@ -1,7 +1,7 @@
 // App.js : التنقل (Stack + Tab) بالعربية ومن اليمين لليسار
 import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, I18nManager, Platform } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createStackNavigator, TransitionPresets, CardStyleInterpolators } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,7 +42,7 @@ import ShopScreen from './screens/ShopScreen';
 import AreaPickerScreen from './screens/AreaPickerScreen';
 import { CategoriesProvider } from './components/Categories';
 import BottomBar from './components/BottomBar';
-import { useViewport, ContentFrame } from './components/layout';
+import { useViewport, DesktopShell } from './components/layout';
 import { theme, fontFor } from './theme/theme';
 import { useFonts, Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold } from '@expo-google-fonts/cairo';
 import { I18nProvider, useI18n, dirNow } from './i18n';
@@ -60,7 +60,7 @@ function MainApp() {
   return (
     <Tab.Navigator
       tabBar={(props) => <BottomBar {...props} />}
-      screenOptions={{ tabBarPosition: wide ? 'left' : 'bottom', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17, color: theme.colors.text }, headerTintColor: theme.colors.text, headerTitleAlign: 'center' }}>
+      screenOptions={{ tabBarPosition: 'bottom', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17, color: theme.colors.text }, headerTintColor: theme.colors.text, headerTitleAlign: 'center' }}>
       {admin ? <Tab.Screen name="Admin" component={AdminScreen} options={{ title: t('tabs.admin'), tabBarLabel: t('tabs.admin') }} /> : null}
       {!admin ? <Tab.Screen name="Search" component={SearchScreen} options={{ title: t('tabs.services'), tabBarLabel: t('tabs.services'), headerShown: false }} /> : null}
       {!admin ? <Tab.Screen name="Ikram" component={IkramScreen} options={{ title: t('tabs.ikram'), tabBarLabel: t('tabs.ikram') }} /> : null}
@@ -72,9 +72,13 @@ function MainApp() {
   );
 }
 
+const AUTH_ROUTES = ['Splash', 'Welcome', 'Phone', 'Otp', 'Login', 'Register', 'Forgot'];
+
 function Root() {
-  const { refresh } = useSession();
+  const { refresh, user } = useSession();
   const { t, dir } = useI18n();
+  const navRef = useNavigationContainerRef();
+  const [routeName, setRouteName] = useState(null);
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   useEffect(() => {
@@ -84,10 +88,21 @@ function Root() {
     })();
   }, [refresh]);
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.primary} /></View>;
+  const here = routeName || (loggedIn ? 'MainApp' : 'Splash');
+  const showRail = !!user && !AUTH_ROUTES.includes(here);
+  const goTab = (name) => {
+    const nav = navRef.current;
+    if (nav && nav.isReady && nav.isReady()) nav.navigate('MainApp', { screen: name });
+  };
   return (
     <View style={{ flex: 1, direction: dir }}>
-      <NavigationContainer direction={dir}>
-        <Stack.Navigator initialRouteName={loggedIn ? 'MainApp' : 'Splash'} screenOptions={{ layout: ContentFrame, headerTitleAlign: 'center', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17 }, headerTintColor: theme.colors.text, cardStyle: { backgroundColor: theme.colors.bg, flex: 1 }, animationEnabled: true, ...TransitionPresets.SlideFromRightIOS }}>
+      <NavigationContainer
+        direction={dir}
+        ref={navRef}
+        onStateChange={(state) => { const top = state && state.routes[state.index]; if (top && top.name !== routeName) setRouteName(top.name); }}
+      >
+        <DesktopShell signedIn={showRail} onSelect={goTab}>
+        <Stack.Navigator initialRouteName={loggedIn ? 'MainApp' : 'Splash'} screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17 }, headerTintColor: theme.colors.text, cardStyle: { backgroundColor: theme.colors.bg, flex: 1 }, animationEnabled: true, ...TransitionPresets.SlideFromRightIOS }}>
           <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, transitionSpec: { open: { animation: 'timing', config: { duration: 320 } }, close: { animation: 'timing', config: { duration: 220 } } } }} />
           <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, transitionSpec: { open: { animation: 'timing', config: { duration: 320 } }, close: { animation: 'timing', config: { duration: 220 } } } }} />
           <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
@@ -112,6 +127,7 @@ function Root() {
           <Stack.Screen name="AreaPicker" component={AreaPickerScreen} options={{ title: t('nav.area') }} />
           <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.otherName })} />
         </Stack.Navigator>
+        </DesktopShell>
       </NavigationContainer>
     </View>
   );

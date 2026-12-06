@@ -8,14 +8,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt, Press } from './ui';
 import { theme, fontFor } from '../theme/theme';
-import { useViewport, RAIL_WIDTH } from './layout';
-import Logo, { Wordmark } from './Logo';
+import { useViewport, rememberTabs } from './layout';
+import { TAB_ICONS } from './SideRail';
 
-// أيقونة لكل تبويب: مملوءة عند التحديد، ومفرغة عند السكون
-export const TAB_ICONS = {
-  Search: 'search', MyJobs: 'briefcase', Messages: 'chatbubble', Ikram: 'heart',
-  Admin: 'speedometer', Map: 'map', Profile: 'person',
-};
+export { TAB_ICONS };
 
 let BlurView = null;
 try { BlurView = require('expo-blur').BlurView; } catch (e) { BlurView = null; }
@@ -42,27 +38,13 @@ export default function BottomBar({ state, descriptors, navigation }) {
     return { focused, label, base, onPress };
   };
 
-  // سطح المكتب: رف جانبي ثابت بنفس التبويبات
+  // سطح المكتب: لا شريط هنا. الرف يرسمه الهيكل خارج المكدس (layout.js) حتى يبقى
+  // ظاهرا على الشاشات المفتوحة فوق التبويبات، ونحفظ هنا لقطة العناصر والمحدد له.
   if (wide) {
-    return (
-      <View style={[styles.rail, { paddingTop: (insets.top || 0) + 20, paddingBottom: (insets.bottom || 0) + 20 }]}>
-        <View style={styles.railBrand}>
-          <Logo size={34} />
-          <Wordmark size={19} />
-        </View>
-        <View style={styles.railList}>
-          {routes.map((route) => {
-            const { focused, label, base, onPress } = parts(route);
-            return (
-              <Press key={route.key} onPress={onPress} scale={0.98} style={[styles.railItem, focused && styles.railItemOn]}>
-                <Ionicons name={focused ? base : `${base}-outline`} size={20} color={focused ? INK : QUIET} />
-                <Txt numberOfLines={1} size={14} style={{ flex: 1, fontFamily: fontFor(focused ? '700' : '600'), color: focused ? INK : QUIET }}>{label}</Txt>
-              </Press>
-            );
-          })}
-        </View>
-      </View>
-    );
+    const items = routes.map((route) => ({ name: route.name, label: parts(route).label }));
+    const activeName = state.routes[state.index] ? state.routes[state.index].name : null;
+    rememberTabs(items, activeName);
+    return null;
   }
 
   const glass = Platform.OS === 'web'
@@ -126,18 +108,4 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
   iconWrap: { minWidth: 44, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   iconWrapOn: { backgroundColor: 'rgba(20,41,58,0.07)' },
-
-  // الرف الجانبي
-  rail: {
-    width: RAIL_WIDTH,
-    backgroundColor: theme.colors.surface,
-    borderLeftWidth: 1,
-    borderLeftColor: theme.colors.line,
-    paddingHorizontal: 14,
-    gap: 20,
-  },
-  railBrand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6 },
-  railList: { gap: 3 },
-  railItem: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 14 },
-  railItemOn: { backgroundColor: 'rgba(20,41,58,0.07)' },
 });
