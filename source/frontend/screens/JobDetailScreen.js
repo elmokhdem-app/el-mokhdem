@@ -18,6 +18,7 @@ export default function JobDetailScreen({ route, navigation }) {
   const { id } = route.params;
   const { t, lang, loc, locField, locOption, fmtMoney, fmtDateTime, fmtNum } = useI18n();
   const { byId, nameOf } = useCategories();
+  const { wide } = useViewport();
   const [job, setJob] = useState(null);
   const [applyMsg, setApplyMsg] = useState('');
   const [rateOpen, setRateOpen] = useState(false);
@@ -60,23 +61,9 @@ export default function JobDetailScreen({ route, navigation }) {
   const fields = (byId(job.category)?.fields || []).filter((f) => job.details && job.details[f.key] !== undefined);
   const showAction = (isOwner && ['open', 'assigned'].includes(job.status)) || (!isOwner);
 
-  return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
-        {/* العنوان */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <Badge status={job.status} />
-            <View style={{ backgroundColor: ikram ? c.ikramSoft : c.accentSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Txt size={12} bold style={{ color: ikram ? c.ikram : c.accent }}>{nameOf(job.category, lang)}</Txt>
-            </View>
-          </View>
-          <Txt variant="h1">{job.title}</Txt>
-          {job.description ? <Txt muted style={{ marginTop: 8 }}>{job.description}</Txt> : null}
-        </View>
-
-        {/* السعر */}
-        {job.agreedPrice != null ? (
+  // على الشاشات العريضة: بطاقة السعر (أو بنود الإكرام) وبطاقة عن الطلب جانباً إلى جانب
+  const priceBlock = (
+job.agreedPrice != null ? (
           <Section style={{ backgroundColor: c.accentSoft }}>
             <Txt muted size={12}>{t('jd.agreed')}</Txt>
             <Txt style={{ fontSize: 28, color: c.brandDeep }} bold>{fmtMoney(job.agreedPrice, cur)}</Txt>
@@ -102,9 +89,10 @@ export default function JobDetailScreen({ route, navigation }) {
               </View>
             ) : null}
           </Section>
-        ) : null}
-
-        {ikram && job.items && job.items.length ? (
+        ) : null
+  );
+  const itemsBlock = (
+ikram && job.items && job.items.length ? (
           <Section title={t('jd.items')} tone="ikram">
             {job.items.map((l) => (
               <View key={l.code} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 5 }}>
@@ -119,7 +107,46 @@ export default function JobDetailScreen({ route, navigation }) {
             </View>
             {job.invoiceNo ? <Txt muted size={12} style={{ marginTop: 4 }}>{t('jd.invoiceNo', { no: job.invoiceNo })}</Txt> : null}
           </Section>
+        ) : null
+  );
+  const aboutBlock = (
+<Section title={t('jd.about')}>
+          <InfoRow icon="calendar" label={t('jd.when')} value={job.startsAt ? fmtDateTime(job.startsAt) : ''} />
+          <InfoRow icon="clock" label={t('jd.duration')} value={job.hours ? t('jd.hoursN', { n: job.hours }) : ''} />
+          <InfoRow icon="user" label={t('jd.worker')} value={isOwner ? job.assignedWorkerName : ''} />
+          {fields.map((f) => {
+            const v = job.details[f.key];
+            const shown = f.type === 'boolean' ? (v ? t('jd.yes') : t('jd.no')) : f.type === 'select' ? (locOption(f.options.find((o) => o.value === v)) || v) : v;
+            return <InfoRow key={f.key} icon="information-circle-outline" label={locField(f)} value={String(shown)} />;
+          })}
+          {ikram && !job.details ? <Txt muted size={12} style={{ marginTop: 6 }}>{t('jd.ikramHidden')}</Txt> : null}
+        </Section>
+  );
+
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
+        {/* العنوان */}
+        <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <Badge status={job.status} />
+            <View style={{ backgroundColor: ikram ? c.ikramSoft : c.accentSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Txt size={12} bold style={{ color: ikram ? c.ikram : c.accent }}>{nameOf(job.category, lang)}</Txt>
+            </View>
+          </View>
+          <Txt variant="h1">{job.title}</Txt>
+          {job.description ? <Txt muted style={{ marginTop: 8 }}>{job.description}</Txt> : null}
+        </View>
+
+        {wide ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 0 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>{ikram ? itemsBlock : priceBlock}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{aboutBlock}</View>
+          </View>
         ) : null}
+        {wide ? null : priceBlock}
+
+        {wide ? null : itemsBlock}
 
         {/* من هو صاحب الطلب: كل رقم هنا قادم من الخادم، وبلا تقييمات نقولها صراحة */}
         {!isOwner && job.ownerName ? (
@@ -139,18 +166,7 @@ export default function JobDetailScreen({ route, navigation }) {
           </Section>
         ) : null}
 
-        {/* التفاصيل */}
-        <Section title={t('jd.about')}>
-          <InfoRow icon="calendar" label={t('jd.when')} value={job.startsAt ? fmtDateTime(job.startsAt) : ''} />
-          <InfoRow icon="clock" label={t('jd.duration')} value={job.hours ? t('jd.hoursN', { n: job.hours }) : ''} />
-          <InfoRow icon="user" label={t('jd.worker')} value={isOwner ? job.assignedWorkerName : ''} />
-          {fields.map((f) => {
-            const v = job.details[f.key];
-            const shown = f.type === 'boolean' ? (v ? t('jd.yes') : t('jd.no')) : f.type === 'select' ? (locOption(f.options.find((o) => o.value === v)) || v) : v;
-            return <InfoRow key={f.key} icon="information-circle-outline" label={locField(f)} value={String(shown)} />;
-          })}
-          {ikram && !job.details ? <Txt muted size={12} style={{ marginTop: 6 }}>{t('jd.ikramHidden')}</Txt> : null}
-        </Section>
+        {wide ? null : aboutBlock}
 
         {job.location ? (
           <Section title={t('jd.where')}>
