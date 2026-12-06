@@ -26,7 +26,8 @@ export default function ProfileScreen({ navigation }) {
   const save = async () => {
     try { await api.put('/profile', { name, email }); await refresh(); Alert.alert(t('common.done'), t('profile.saved')); } catch (e) { Alert.alert(t('common.error'), errMsg(e)); }
   };
-  const logout = async () => { await signOut(); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); };
+  // الخروج: الجلسة تُمسح، والتطبيق يعيد بناء المكدس على شاشة الترحيب (App.js)
+  const logout = async () => { await signOut(); };
   const pickPhoto = async () => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();

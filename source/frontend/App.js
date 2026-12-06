@@ -87,6 +87,8 @@ function Root() {
       setReady(true);
     })();
   }, [refresh]);
+  // تغيّر الجلسة يعيد ضبط الشاشة الحالية: دخول -> التطبيق، خروج -> الترحيب
+  useEffect(() => { setRouteName(user ? 'MainApp' : 'Splash'); }, [user]);
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.primary} /></View>;
   const here = routeName || (loggedIn ? 'MainApp' : 'Splash');
   const showRail = !!user && !AUTH_ROUTES.includes(here);
@@ -97,12 +99,13 @@ function Root() {
   return (
     <View style={{ flex: 1, direction: dir }}>
       <NavigationContainer
+        key={user ? 'in' : 'out'}
         direction={dir}
         ref={navRef}
         onStateChange={(state) => { const top = state && state.routes[state.index]; if (top && top.name !== routeName) setRouteName(top.name); }}
       >
         <DesktopShell signedIn={showRail} onSelect={goTab}>
-        <Stack.Navigator initialRouteName={loggedIn ? 'MainApp' : 'Splash'} screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17 }, headerTintColor: theme.colors.text, cardStyle: { backgroundColor: theme.colors.bg, flex: 1 }, animationEnabled: true, ...TransitionPresets.SlideFromRightIOS }}>
+        <Stack.Navigator initialRouteName={user ? 'MainApp' : 'Welcome'} screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17 }, headerTintColor: theme.colors.text, cardStyle: { backgroundColor: theme.colors.bg, flex: 1 }, animationEnabled: true, ...TransitionPresets.SlideFromRightIOS }}>
           <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, transitionSpec: { open: { animation: 'timing', config: { duration: 320 } }, close: { animation: 'timing', config: { duration: 220 } } } }} />
           <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, transitionSpec: { open: { animation: 'timing', config: { duration: 320 } }, close: { animation: 'timing', config: { duration: 220 } } } }} />
           <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
