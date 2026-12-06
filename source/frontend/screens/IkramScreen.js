@@ -8,12 +8,14 @@ import api, { errMsg } from '../services/api';
 import { useSession } from '../components/Session';
 import { useI18n, latin } from '../i18n';
 import { Screen, Txt, Card, Field, Btn, Section, Skeleton, colors } from '../components/ui';
+import { useViewport } from '../components/layout';
 import SearchScreen from './SearchScreen';
 
 export default function IkramScreen(props) {
   const { navigation } = props;
   const { user, refresh } = useSession();
   const { t, lang, fmtMoney, fmtNum } = useI18n();
+  const { wide } = useViewport();
   const [note, setNote] = useState('');
   const [catalog, setCatalog] = useState(null);
   const isOwner = user && user.role === 'owner';
@@ -75,8 +77,8 @@ export default function IkramScreen(props) {
   // صاحب الطلب: قائمة الأسعار الثابتة لكل خدمة
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
-        <Card style={{ marginHorizontal: 0, backgroundColor: colors.ikramSoft }}>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40, ...(wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' } : null) }}>
+        <Card style={{ marginHorizontal: 0, backgroundColor: colors.ikramSoft, ...(wide ? { flexBasis: '100%' } : null) }}>
           <Txt variant="h2" style={{ color: colors.primary }}>{t('ik.regTitle')}</Txt>
           <Txt size={13} style={{ marginTop: 4 }}>{t('ik.intro')}</Txt>
         </Card>
@@ -85,7 +87,7 @@ export default function IkramScreen(props) {
           const prices = s.items.map((i) => i.price);
           const from = prices.length ? Math.min(...prices) : 0;
           return (
-            <Card key={s.id} style={{ marginHorizontal: 0 }}>
+            <Card key={s.id} style={{ marginHorizontal: 0, ...(wide ? { flexBasis: '47%', flexGrow: 0 } : null) }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Txt bold size={16} style={{ flex: 1 }}>{lang === 'en' && s.name.en ? s.name.en : s.name.ar}</Txt>
                 <Txt size={13} muted>{t('ik.itemsCount', { n: fmtNum(s.items.length) })}</Txt>

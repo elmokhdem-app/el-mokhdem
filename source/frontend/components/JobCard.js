@@ -5,7 +5,7 @@ import { Card, Txt, Badge } from './ui';
 import { useCategories } from './Categories';
 import { useI18n } from '../i18n';
 
-export default function JobCard({ job, onPress, extra }) {
+export default function JobCard({ job, onPress, extra, style }) {
   const { nameOf } = useCategories();
   const { t, lang, fmtMoney, fmtNum } = useI18n();
   const meta = [
@@ -20,7 +20,7 @@ export default function JobCard({ job, onPress, extra }) {
   const price = amount != null ? `${fmtMoney(totalAmount != null ? totalAmount : amount, job.currency)}${totalAmount == null && job.priceBasis ? ` ${t('basis.' + job.priceBasis)}` : ''}` : null;
   const sub = totalAmount != null ? `${fmtMoney(amount, job.currency)} ${t('basis.hour')} × ${fmtNum(job.hours)} ${t('common.hours')}` : null;
   return (
-    <Card onPress={onPress}>
+    <Card onPress={onPress} style={style}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Txt variant="h2" numberOfLines={1}>{job.title}</Txt>

@@ -44,7 +44,7 @@ export default function ProfileScreen({ navigation }) {
   if (!user) return <Screen />;
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingVertical: 12 }}>
+      <ScrollView contentContainerStyle={{ paddingVertical: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar name={user.name} photo={user.photo} size={52} />

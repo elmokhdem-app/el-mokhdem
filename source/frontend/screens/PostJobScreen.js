@@ -14,6 +14,7 @@ import { whenFromUrgency } from '../services/assistant';
 import { AiBadge } from './AssistantScreen';
 import { useI18n } from '../i18n';
 import { theme } from '../theme/theme';
+import { useViewport } from '../components/layout';
 const c = theme.colors;
 
 export { Chip };
@@ -23,6 +24,7 @@ export default function PostJobScreen({ navigation, route }) {
   const market = getMarket(DEFAULT_MARKET);
   const { categories, load } = useCategories();
   const { t, locField, locOption, fmtNum, fmtMoney } = useI18n();
+  const { wide } = useViewport();
   useEffect(() => { load(); }, [load]);
   const list = categories.filter((c) => (c.section || 'services') === section);
   const [catId, setCatId] = useState(null);
@@ -82,20 +84,28 @@ export default function PostJobScreen({ navigation, route }) {
 
   return (
     <Screen>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 30 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 30, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
         <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
           <Txt variant="display">{ikram ? t('post.titleIkram') : t('post.title')}</Txt>
           <Txt muted size={15} style={{ marginTop: 4, marginBottom: aiMade ? 8 : 18 }}>{t('post.subtitle')}</Txt>
           {aiMade ? <View style={{ marginBottom: 14, gap: 6 }}><AiBadge /><Txt muted size={13}>{t('ai.postHint')}</Txt></View> : null}
         </View>
 
-        <View style={{ height: 132 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingVertical: 6, flexDirection: 'row', alignItems: 'center' }}>
+        {wide ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
             {list.map((c) => (
               <CategoryTile key={c.id} category={c} on={catId === c.id} onPress={() => { setCatId(c.id); setDetails({}); }} size={64} />
             ))}
-          </ScrollView>
-        </View>
+          </View>
+        ) : (
+          <View style={{ height: 132 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingVertical: 6, flexDirection: 'row', alignItems: 'center' }}>
+              {list.map((c) => (
+                <CategoryTile key={c.id} category={c} on={catId === c.id} onPress={() => { setCatId(c.id); setDetails({}); }} size={64} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {cat && (
           <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>

@@ -16,7 +16,7 @@ export default function WelcomeScreen({ navigation }) {
   const { t, dir } = useI18n();
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 36, paddingBottom: 28 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 36, paddingBottom: 28, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View style={{ flexDirection: dir === 'rtl' ? 'row' : 'row-reverse', alignItems: 'center' }}>
           <Wordmark size={30} />
         </View>

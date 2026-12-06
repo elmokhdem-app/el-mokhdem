@@ -29,7 +29,7 @@ export default function ChatScreen({ route }) {
 
   return (
     <Screen style={{ backgroundColor: c.soft }}>
-      <FlatList ref={listRef} data={msgs} keyExtractor={(m) => m._id} contentContainerStyle={{ padding: 14, flexGrow: 1 }}
+      <FlatList ref={listRef} data={msgs} keyExtractor={(m) => m._id} contentContainerStyle={{ padding: 14, flexGrow: 1, width: '100%', maxWidth: 860, alignSelf: 'center' }}
         ListEmptyComponent={<Empty text={t('chat.empty')} />}
         renderItem={({ item }) => {
           const mine = item.senderId === String(user?._id);

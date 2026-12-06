@@ -29,7 +29,7 @@ export default function DocumentsScreen() {
   };
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingVertical: 10, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingVertical: 10, paddingBottom: 60, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
         <Section style={{ backgroundColor: colors.accent + '1A' }}><Txt size={14}>{t('docs.intro')}</Txt></Section>
         {Object.entries(types || {}).map(([type, def]) => {
           const mine = docs.find((d) => d.type === type); const st = mine && ST[mine.status];

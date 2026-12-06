@@ -27,7 +27,7 @@ export default function PhoneScreen({ navigation }) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 28 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 28, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
         <Press onPress={() => navigation.goBack()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={dir === 'rtl' ? 'forward' : 'back'} size={20} />
         </Press>

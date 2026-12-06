@@ -57,7 +57,7 @@ export default function RegisterScreen({ navigation }) {
   const g = groups.find((x) => x.govId === govId);
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 24 }}>
+      <ScrollView contentContainerStyle={{ padding: 24, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <Txt muted style={{ marginBottom: 8 }}>{t('reg.iAm')}</Txt>
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 18 }}>
           <Choice value="worker" title={t('reg.worker')} sub={t('reg.workerSub')} />

@@ -9,6 +9,7 @@ import { useSession } from '../components/Session';
 import { getMarket, DEFAULT_MARKET } from '../config/markets';
 import { Screen, Txt, Card, Btn, Empty, Chip, Press, Icon, Sheet, SkeletonList } from '../components/ui';
 import { theme } from '../theme/theme';
+import { useViewport } from '../components/layout';
 import { categoryIcon } from '../components/Icon';
 import { useCategories } from '../components/Categories';
 import { useI18n, dirNow } from '../i18n';
@@ -19,6 +20,7 @@ const DISTANCES = [0, 5, 15, 50];
 
 export default function SearchScreen({ navigation, section = 'services' }) {
   const { user } = useSession();
+  const { wide, columns } = useViewport();
   const { categories, load: loadCats, nameOf } = useCategories();
   const { t, loc, fmtNum, fmtMoney, lang } = useI18n();
   const [cat, setCat] = useState(null);
@@ -83,8 +85,8 @@ export default function SearchScreen({ navigation, section = 'services' }) {
   const sortLabel = (s) => t(`search.sort.${s || (km ? 'near' : 'new')}`);
 
   const row = (job) => (
-    <Press key={job._id} onPress={() => navigation.navigate('JobDetail', { id: job._id })} scale={0.99}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.colors.surface, marginHorizontal: 16, marginVertical: 5, padding: 14, borderRadius: 18, ...theme.shadow.card }}>
+    <Press key={job._id} onPress={() => navigation.navigate('JobDetail', { id: job._id })} scale={0.99} style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.colors.surface, marginHorizontal: wide ? 0 : 16, marginVertical: 5, padding: 14, borderRadius: 18, flex: 1, ...theme.shadow.card }}>
         <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.colors.soft, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={categoryIcon(job.category, nameOf(job.category, 'ar'))} size={22} color={theme.colors.text} />
         </View>
@@ -147,15 +149,24 @@ export default function SearchScreen({ navigation, section = 'services' }) {
         </View>
       </View>
 
-      {/* فلاتر: التصنيفات + الترتيب */}
-      <View style={{ height: 118 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingVertical: 6, flexDirection: 'row', alignItems: 'center' }}>
+      {/* فلاتر: التصنيفات + الترتيب. سطح المكتب: شبكة ملتفة بدل الصف المسحوب */}
+      {wide ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 20, paddingVertical: 10 }}>
           <Chip label={t('common.all')} on={!cat} onPress={() => { setCat(null); }} />
           {list.map((c) => (
             <Chip key={c.id} label={loc(c.name)} on={cat === c.id} onPress={() => { setCat(cat === c.id ? null : c.id); }} icon={categoryIcon(c.id, c.name.ar)} />
           ))}
-        </ScrollView>
-      </View>
+        </View>
+      ) : (
+        <View style={{ height: 118 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingVertical: 6, flexDirection: 'row', alignItems: 'center' }}>
+            <Chip label={t('common.all')} on={!cat} onPress={() => { setCat(null); }} />
+            {list.map((c) => (
+              <Chip key={c.id} label={loc(c.name)} on={cat === c.id} onPress={() => { setCat(cat === c.id ? null : c.id); }} icon={categoryIcon(c.id, c.name.ar)} />
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 8 }}>
         <Chip label={sortLabel(sort)} icon="filter" on={!!sort || !!km} onPress={() => setShowFilter(true)} />
@@ -180,6 +191,9 @@ export default function SearchScreen({ navigation, section = 'services' }) {
       {loading && !all.length ? <SkeletonList rows={5} /> : (
         <FlatList
           style={{ flex: 1 }}
+          key={`cols-${columns}`}
+          numColumns={columns}
+          columnWrapperStyle={columns > 1 ? { gap: 12, paddingHorizontal: 20 } : undefined}
           data={results}
           keyExtractor={(j) => j._id}
           contentContainerStyle={{ paddingTop: 2, paddingBottom: 20 }}
@@ -248,8 +262,8 @@ export default function SearchScreen({ navigation, section = 'services' }) {
       )}
 
       {user?.role === 'owner' && (
-        <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, backgroundColor: '#FFFFFF' }}>
-          <Btn title={ikram ? t('ikram.newRequest') : t('services.newRequest')} icon="plus" onPress={() => navigation.navigate('PostJob', { section })} style={{ minHeight: 56 }} />
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, backgroundColor: '#FFFFFF', alignItems: wide ? 'center' : 'stretch' }}>
+          <Btn title={ikram ? t('ikram.newRequest') : t('services.newRequest')} icon="plus" onPress={() => navigation.navigate('PostJob', { section })} style={{ minHeight: 56, ...(wide ? { width: '100%', maxWidth: 420 } : null) }} />
         </View>
       )}
 

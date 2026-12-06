@@ -15,7 +15,7 @@ export default function WalletScreen() {
   if (!w) return <Screen><View style={{ padding: 16, gap: 12 }}><Skeleton h={130} r={20} /><Skeleton h={90} r={20} /><Skeleton h={60} r={16} /></View></Screen>;
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
         <Section style={{ backgroundColor: c.ink, padding: 22 }}>
           <Txt size={13} style={{ color: '#9AA5A8' }}>{t('wallet.balance')}</Txt>
           <Txt style={{ fontSize: 38, color: w.balance > 0 ? '#6FD3CD' : '#FF8A7D', marginVertical: 2 }} bold>{fmtMoney(w.balance)}</Txt>

@@ -69,7 +69,7 @@ export default function InvoiceScreen({ route }) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
         <Card style={{ marginHorizontal: 0, backgroundColor: '#F1EEF8' }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Txt variant="h2" style={{ color: '#5B4B8A' }}>{t('inv.title')}</Txt>

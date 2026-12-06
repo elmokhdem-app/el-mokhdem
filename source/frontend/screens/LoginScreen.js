@@ -30,7 +30,7 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 24, justifyContent: 'center', flexGrow: 1 }}>
+      <ScrollView contentContainerStyle={{ padding: 24, justifyContent: 'center', flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 28 }}>
           <Txt bold size={34} style={{ color: colors.primary, textAlign: 'center' }}>{t('app.name')}</Txt>
           <Txt muted style={{ textAlign: 'center', marginTop: 6 }}>{t('app.tagline')}</Txt>

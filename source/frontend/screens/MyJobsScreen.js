@@ -6,6 +6,7 @@ import api from '../services/api';
 import { useSession } from '../components/Session';
 import { useI18n } from '../i18n';
 import { theme } from '../theme/theme';
+import { useViewport } from '../components/layout';
 import { Screen, Txt, Empty, Chip, SkeletonList } from '../components/ui';
 import JobCard from '../components/JobCard';
 
@@ -15,6 +16,7 @@ const FILTERS = [null, 'open', 'assigned', 'completed', 'cancelled'];
 export default function MyJobsScreen({ navigation }) {
   const { user } = useSession();
   const { t, fmtNum } = useI18n();
+  const { wide, columns } = useViewport();
   const [status, setStatus] = useState(null);
   const [jobs, setJobs] = useState(null);
   const load = useCallback(async () => {
@@ -24,17 +26,28 @@ export default function MyJobsScreen({ navigation }) {
 
   return (
     <Screen>
-      <View style={{ height: 58 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 12, alignItems: 'center' }}>
+      {wide ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12 }}>
           {FILTERS.map((v) => <Chip key={String(v)} label={v ? t(`status.${v}`) : t('myjobs.all')} on={status === v} onPress={() => { setJobs(null); setStatus(v); }} />)}
-        </ScrollView>
-      </View>
+        </View>
+      ) : (
+        <View style={{ height: 58 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 12, alignItems: 'center' }}>
+            {FILTERS.map((v) => <Chip key={String(v)} label={v ? t(`status.${v}`) : t('myjobs.all')} on={status === v} onPress={() => { setJobs(null); setStatus(v); }} />)}
+          </ScrollView>
+        </View>
+      )}
       {!jobs ? <SkeletonList rows={4} /> : (
         <FlatList data={jobs} keyExtractor={(j) => j._id}
+          key={`mj-${columns}`}
+          numColumns={columns}
+          columnWrapperStyle={columns > 1 ? { gap: 12, paddingHorizontal: 16 } : undefined}
           ListEmptyComponent={<Empty text={user?.role === 'owner' ? t('myjobs.emptyOwner') : t('myjobs.emptyWorker')} />}
           renderItem={({ item }) => (
-            <JobCard job={item} onPress={() => navigation.navigate('JobDetail', { id: item._id })}
-              extra={item.pendingApplicants ? <Txt size={13} bold style={{ color: c.accent, marginTop: 6 }}>{t('myjobs.pending', { n: fmtNum(item.pendingApplicants) })}</Txt> : item.myApplicationStatus ? <View style={{ marginTop: 6, flexDirection: 'row' }}><Txt muted size={13}>{t('jd.myApp')}: {t(`status.${item.myApplicationStatus}`)}</Txt></View> : null} />
+            <View style={{ flex: 1 }}>
+              <JobCard job={item} onPress={() => navigation.navigate('JobDetail', { id: item._id })} style={{ flex: 1, marginHorizontal: columns > 1 ? 0 : 16 }}
+                extra={item.pendingApplicants ? <Txt size={13} bold style={{ color: c.accent, marginTop: 6 }}>{t('myjobs.pending', { n: fmtNum(item.pendingApplicants) })}</Txt> : item.myApplicationStatus ? <View style={{ marginTop: 6, flexDirection: 'row' }}><Txt muted size={13}>{t('jd.myApp')}: {t(`status.${item.myApplicationStatus}`)}</Txt></View> : null} />
+            </View>
           )} />
       )}
     </Screen>

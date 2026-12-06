@@ -6,10 +6,12 @@ import api from '../services/api';
 import { useI18n } from '../i18n';
 import { theme } from '../theme/theme';
 import { Screen, Txt, Card, Empty, Avatar, SkeletonList } from '../components/ui';
+import { useViewport } from '../components/layout';
 
 const c = theme.colors;
 export default function MessagesScreen({ navigation }) {
   const { t, fmtNum } = useI18n();
+  const { columns } = useViewport();
   const [convs, setConvs] = useState(null);
   const load = useCallback(async () => {
     try { const { data } = await api.get('/conversations'); setConvs(data); } catch (e) { setConvs((p) => p || []); }
@@ -19,9 +21,12 @@ export default function MessagesScreen({ navigation }) {
   return (
     <Screen>
       <FlatList data={convs} keyExtractor={(x) => `${x.jobId}:${x.otherId}`} contentContainerStyle={{ paddingVertical: 8 }}
+        key={`msgs-${columns}`}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? { gap: 12, paddingHorizontal: 16 } : undefined}
         ListEmptyComponent={<Empty icon="chat" text={t('msgs.empty')} />}
         renderItem={({ item }) => (
-          <Card onPress={() => navigation.navigate('Chat', { jobId: item.jobId, otherId: item.otherId, otherName: item.otherName, title: item.jobTitle })}>
+          <Card onPress={() => navigation.navigate('Chat', { jobId: item.jobId, otherId: item.otherId, otherName: item.otherName, title: item.jobTitle })} style={{ flex: 1, marginHorizontal: columns > 1 ? 0 : 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Avatar name={item.otherName} />
               <View style={{ flex: 1 }}>

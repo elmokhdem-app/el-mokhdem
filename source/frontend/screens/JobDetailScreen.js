@@ -61,7 +61,7 @@ export default function JobDetailScreen({ route, navigation }) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
         {/* العنوان */}
         <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>

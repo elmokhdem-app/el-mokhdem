@@ -42,6 +42,7 @@ import ShopScreen from './screens/ShopScreen';
 import AreaPickerScreen from './screens/AreaPickerScreen';
 import { CategoriesProvider } from './components/Categories';
 import BottomBar from './components/BottomBar';
+import { useViewport, ContentFrame } from './components/layout';
 import { theme, fontFor } from './theme/theme';
 import { useFonts, Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold } from '@expo-google-fonts/cairo';
 import { I18nProvider, useI18n, dirNow } from './i18n';
@@ -54,11 +55,12 @@ const Tab = createBottomTabNavigator();
 function MainApp() {
   const { user } = useSession();
   const { t } = useI18n();
+  const { wide } = useViewport();
   const admin = user?.role === 'admin';
   return (
     <Tab.Navigator
       tabBar={(props) => <BottomBar {...props} />}
-      screenOptions={{ headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17, color: theme.colors.text }, headerTintColor: theme.colors.text, headerTitleAlign: 'center' }}>
+      screenOptions={{ tabBarPosition: wide ? 'left' : 'bottom', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17, color: theme.colors.text }, headerTintColor: theme.colors.text, headerTitleAlign: 'center' }}>
       {admin ? <Tab.Screen name="Admin" component={AdminScreen} options={{ title: t('tabs.admin'), tabBarLabel: t('tabs.admin') }} /> : null}
       {!admin ? <Tab.Screen name="Search" component={SearchScreen} options={{ title: t('tabs.services'), tabBarLabel: t('tabs.services'), headerShown: false }} /> : null}
       {!admin ? <Tab.Screen name="Ikram" component={IkramScreen} options={{ title: t('tabs.ikram'), tabBarLabel: t('tabs.ikram') }} /> : null}
@@ -85,7 +87,7 @@ function Root() {
   return (
     <View style={{ flex: 1, direction: dir }}>
       <NavigationContainer direction={dir}>
-        <Stack.Navigator initialRouteName={loggedIn ? 'MainApp' : 'Splash'} screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17 }, headerTintColor: theme.colors.text, cardStyle: { backgroundColor: theme.colors.bg, flex: 1 }, animationEnabled: true, ...TransitionPresets.SlideFromRightIOS }}>
+        <Stack.Navigator initialRouteName={loggedIn ? 'MainApp' : 'Splash'} screenOptions={{ layout: ContentFrame, headerTitleAlign: 'center', headerStyle: { backgroundColor: theme.colors.surface }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fontFor('700'), fontSize: 17 }, headerTintColor: theme.colors.text, cardStyle: { backgroundColor: theme.colors.bg, flex: 1 }, animationEnabled: true, ...TransitionPresets.SlideFromRightIOS }}>
           <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, transitionSpec: { open: { animation: 'timing', config: { duration: 320 } }, close: { animation: 'timing', config: { duration: 220 } } } }} />
           <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, transitionSpec: { open: { animation: 'timing', config: { duration: 320 } }, close: { animation: 'timing', config: { duration: 220 } } } }} />
           <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
