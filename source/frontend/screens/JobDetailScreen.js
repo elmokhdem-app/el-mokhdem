@@ -8,6 +8,7 @@ import JobMap from '../components/JobMap';
 import { useCategories } from '../components/Categories';
 import { useI18n } from '../i18n';
 import { theme } from '../theme/theme';
+import { CONTENT_MAX, useViewport } from '../components/layout';
 import { Screen, Txt, Card, Btn, Badge, Field, Section, InfoRow, ActionBar, Skeleton, Icon, Press } from '../components/ui';
 import RateSheet from '../components/RateSheet';
 
@@ -61,7 +62,7 @@ export default function JobDetailScreen({ route, navigation }) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
         {/* العنوان */}
         <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>

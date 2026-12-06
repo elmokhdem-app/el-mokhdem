@@ -14,6 +14,7 @@ import { whenFromUrgency } from '../services/assistant';
 import { AiBadge } from './AssistantScreen';
 import { useI18n } from '../i18n';
 import { theme } from '../theme/theme';
+import { CONTENT_MAX } from '../components/layout';
 import { useViewport } from '../components/layout';
 const c = theme.colors;
 
@@ -84,7 +85,7 @@ export default function PostJobScreen({ navigation, route }) {
 
   return (
     <Screen>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 30, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 30, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
         <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
           <Txt variant="display">{ikram ? t('post.titleIkram') : t('post.title')}</Txt>
           <Txt muted size={15} style={{ marginTop: 4, marginBottom: aiMade ? 8 : 18 }}>{t('post.subtitle')}</Txt>
