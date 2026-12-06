@@ -7,7 +7,7 @@ import { useSession } from '../components/Session';
 import { useI18n } from '../i18n';
 import { theme } from '../theme/theme';
 import { useViewport } from '../components/layout';
-import { Screen, Txt, Empty, Chip, SkeletonList } from '../components/ui';
+import { Screen, Txt, Empty, Chip, Btn, SkeletonList } from '../components/ui';
 import JobCard from '../components/JobCard';
 
 const c = theme.colors;
@@ -42,7 +42,20 @@ export default function MyJobsScreen({ navigation }) {
           key={`mj-${columns}`}
           numColumns={columns}
           columnWrapperStyle={columns > 1 ? { gap: 12, paddingHorizontal: 16 } : undefined}
-          ListEmptyComponent={<Empty text={user?.role === 'owner' ? t('myjobs.emptyOwner') : t('myjobs.emptyWorker')} />}
+          contentContainerStyle={jobs.length === 0 ? { flexGrow: 1, justifyContent: 'center' } : undefined}
+          ListEmptyComponent={(
+            <Empty
+              title={user?.role === 'owner' ? t('myjobs.emptyOwner') : t('myjobs.emptyWorker')}
+              text={user?.role === 'owner' ? t('myjobs.emptyOwnerHint') : t('myjobs.emptyWorkerHint')}
+            >
+              <Btn
+                title={user?.role === 'owner' ? t('myjobs.emptyPost') : t('myjobs.emptyBrowse')}
+                icon={user?.role === 'owner' ? 'plus' : 'search'}
+                onPress={() => (user?.role === 'owner' ? navigation.navigate('PostJob', {}) : navigation.navigate('Search'))}
+                style={{ minHeight: 52, minWidth: 240 }}
+              />
+            </Empty>
+          )}
           renderItem={({ item }) => (
             <View style={{ flex: 1 }}>
               <JobCard job={item} onPress={() => navigation.navigate('JobDetail', { id: item._id })} style={{ flex: 1, marginHorizontal: columns > 1 ? 0 : 16 }}

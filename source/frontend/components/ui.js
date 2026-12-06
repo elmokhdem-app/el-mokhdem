@@ -224,22 +224,24 @@ export const SkeletonList = ({ rows = 4 }) => (
   </View>
 );
 
-export const Empty = ({ text, icon = 'briefcase', mascot = 'patient' }) => (
-  <View style={{ paddingVertical: 56, paddingHorizontal: 32, alignItems: 'center', gap: 10 }}>
+export const Empty = ({ text, title, icon = 'briefcase', mascot = 'patient', children, style }) => (
+  <View style={[{ paddingVertical: 48, paddingHorizontal: 32, alignItems: 'center', gap: 10 }, style]}>
     {mascot
       ? <Image source={{ uri: `/mascot/${mascot}.svg` }} style={{ width: 84, height: 84 }} resizeMode="contain" />
       : <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={icon} size={26} color={c.textMuted} />
         </View>}
-    <Txt muted style={{ textAlign: 'center' }}>{text}</Txt>
+    {title ? <Txt variant="h2" style={{ textAlign: 'center' }}>{title}</Txt> : null}
+    {text ? <Txt muted style={{ textAlign: 'center', maxWidth: 420 }}>{text}</Txt> : null}
+    {children ? <View style={{ marginTop: 8, alignItems: 'center', gap: 8, width: '100%' }}>{children}</View> : null}
   </View>
 );
 
 export const Avatar = ({ name = '', photo = '', size = 44 }) => (
   photo
     ? <Image source={{ uri: photo }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft }} />
-    : <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt bold size={Math.round(size / 2.4)}>{(name || '؟').trim().charAt(0)}</Txt>
+    : <View accessibilityLabel={name || ''} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="user" size={Math.round(size * 0.52)} color={c.textMuted} />
       </View>
 );
 
