@@ -1,0 +1,38 @@
+{
+  "name": "el-mokhdem-app",
+  "version": "0.3.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "export:web": "expo export -p web",
+    "build:web": "expo export -p web && node scripts/postweb.js",
+    "splash": "node scripts/make-splash.js",
+    "test": "node test/assistant.test.mjs && node test/search.test.mjs && node test/dictation.test.mjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/cairo": "^0.4.2",
+    "@expo/metro-runtime": "*",
+    "@expo/vector-icons": "*",
+    "@react-navigation/bottom-tabs": "^7.0.0",
+    "@react-navigation/native": "^7.0.0",
+    "@react-navigation/stack": "^7.0.0",
+    "@rnmapbox/maps": "*",
+    "axios": "^1.7.9",
+    "expo": "~58.1.1",
+    "expo-blur": "^58.0.6",
+    "expo-font": "^58.0.12",
+    "expo-image-picker": "~58.0.10",
+    "expo-secure-store": "*",
+    "expo-status-bar": "~58.0.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-gesture-handler": "*",
+    "react-native-safe-area-context": "*",
+    "react-native-screens": "*",
+    "react-native-web": "*",
+    "react-native-webview": "*"
+  }
+}
