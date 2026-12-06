@@ -177,7 +177,7 @@ export default function SearchScreen({ navigation, section = 'services' }) {
       {error ? <Txt tone="danger" style={{ paddingHorizontal: 20, paddingVertical: 10 }}>{error}</Txt> : null}
 
       {gate ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 }}>
+        <ScrollView style={{ flex: 1, paddingBottom: wide ? 0 : 78 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 }}>
           <Card style={{ alignItems: 'center', paddingVertical: 26 }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.colors.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
               <Icon name={gate.code === 'wallet_required' ? 'wallet-outline' : 'shield-checkmark-outline'} size={26} />
