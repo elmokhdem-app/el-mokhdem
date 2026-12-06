@@ -11,7 +11,7 @@
     "start": "node index.js",
     "check": "node --check server.js && node --check index.js",
     "create-admin": "node scripts/create-admin.js",
-    "test": "node test/smoke.test.js && node test/cycle.test.js && node test/categories.test.js && node test/admin.test.js && node test/ikram.test.js && node test/ikram-catalog.test.js && node test/admin-categories.test.js && node test/policy.test.js && node test/commerce.test.js && node test/materials.test.js && node test/areas.test.js && node test/reviews.test.js && node test/market-prices.test.js"
+    "test": "node test/smoke.test.js && node test/cycle.test.js && node test/categories.test.js && node test/admin.test.js && node test/ikram.test.js && node test/ikram-catalog.test.js && node test/admin-categories.test.js && node test/policy.test.js && node test/commerce.test.js && node test/materials.test.js && node test/areas.test.js && node test/reviews.test.js && node test/market-prices.test.js && node test/whatsapp-otp.test.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

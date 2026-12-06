@@ -14,6 +14,7 @@ const { DEFAULT_MARKET, getMarket, publicMarkets } = require('./config/markets')
 const { CATEGORY_SEEDS, PRICE_BASES, DEFAULT_CATEGORY, validateDetails, validateDefinition } = require('./config/categories');
 const { IKRAM_ITEMS, SEED_V2_OLD } = require('./config/ikramItems');
 const ADMIN_CFG = require('./config/admin');
+const { createRouter: createWhatsAppOtpRouter, normalizePhone, WhatsAppOtpCode } = require('./routes/whatsappOtp');
  
 const app = express();
  
@@ -77,6 +78,7 @@ const DocSchema = new mongoose.Schema({
 const UserSchema = new mongoose.Schema({
  name: String,
  email: { type: String, unique: true, lowercase: true, trim: true },
+ phone: { type: String, trim: true, index: { unique: true, sparse: true } }, // رقم واتساب للدخول بالرمز (اختياري)
  password: { type: String, select: false },
  role: { type: String, enum: ['admin', 'worker', 'owner'], default: 'worker' },
  fcmToken: String,
@@ -504,20 +506,23 @@ app.post('/register', authLimiter, [
  body('password').isLength({ min: 8 }).withMessage('كلمة المرور يجب أن تكون 8 أحرف على الأقل'),
  body('country').optional().custom((v) => !!getMarket(v)).withMessage('البلد غير مدعوم حاليا'),
  body('role').optional().isIn(['worker', 'owner']).withMessage('نوع الحساب غير صالح'),
+ body('phone').optional({ values: 'falsy' }).custom((v) => !!normalizePhone(v)).withMessage('رقم الهاتف غير صحيح'),
 ], async (req, res) => {
  const errors = validationResult(req);
  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
- const { name, email, password, role, country, areaId } = req.body;
+ const { name, email, password, role, country, areaId, phone } = req.body;
  try {
    const existingUser = await User.findOne({ email });
    if (existingUser) return res.status(400).json({ message: 'البريد الإلكتروني مُسجل مسبقًا' });
+   const phoneE164 = phone ? normalizePhone(phone) : null; // اختياري: رقم واتساب للدخول بالرمز
+   if (phoneE164 && (await User.findOne({ phone: phoneE164 }))) return res.status(400).json({ message: 'رقم الهاتف مُسجل مسبقًا' });
    const hashedPassword = await bcrypt.hash(password, saltRounds);
    // الأدمن لا يُنشأ من التسجيل أبدا (استخدم scripts/create-admin.js)
    const safeRole = role === 'owner' ? 'owner' : 'worker';
    let area = null;
    if (areaId) { area = await areaById(String(areaId)); if (!area) return res.status(400).json({ message: 'المنطقة غير صالحة' }); }
    const user = new User({ name, email, password: hashedPassword, role: safeRole, country: country || DEFAULT_MARKET,
-     areaId: area ? area.id : null, governorateId: area ? area.govId : null });
+     areaId: area ? area.id : null, governorateId: area ? area.govId : null, ...(phoneE164 ? { phone: phoneE164 } : {}) });
    await user.save();
    res.status(201).json({ message: 'تم التسجيل بنجاح' });
  } catch (error) {
@@ -543,6 +548,10 @@ app.post('/login', authLimiter, async (req, res) => {
    fail(res, 500, 'تعذر تسجيل الدخول', error);
  }
 });
+
+// الدخول برمز واتساب: مغلق افتراضيا. لا يعمل قبل ضبط WHATSAPP_OTP_ENABLED مع بيانات الاعتماد.
+// راجع WHATSAPP-OTP.md. حتى يُفتح، تسجيل الدخول بالبريد وكلمة المرور كما هو تماما.
+app.use('/auth/otp', createWhatsAppOtpRouter({ User, secretKey }));
  
 // قائمة المحافظات والمناطق (تُستخدم في التسجيل وفي تعديل الحساب)
 app.get('/areas', async (req, res) => {
@@ -562,7 +571,7 @@ app.get('/profile', authenticate, async (req, res) => {
    const rAvg = rs.length ? Math.round((rs.reduce((a, r) => a + r.score, 0) / rs.length) * 10) / 10 : null;
    const tier = await tierOf(rAvg, rs.length);
    res.status(200).json({
-     _id: user._id, name: user.name, email: user.email, role: user.role, country: user.country, tier,
+     _id: user._id, name: user.name, email: user.email, phone: user.phone || '', role: user.role, country: user.country, tier,
      ratingAverage: rs.length ? Math.round((rs.reduce((a, r) => a + r.score, 0) / rs.length) * 10) / 10 : null,
      ratingCount: rs.length,
      walletBalance: user.walletBalance, verified: user.verified, licenses: user.licenses, categories: user.categories, ikramProvider: user.ikramProvider,
@@ -605,6 +614,13 @@ app.put('/profile', authenticate, async (req, res) => {
  }
  if (typeof name === 'string' && name.trim()) update.name = name.trim();
  if (typeof email === 'string' && /^\S+@\S+\.\S+$/.test(email)) update.email = email.toLowerCase().trim();
+ if (typeof req.body.phone === 'string' && req.body.phone.trim()) {
+   const p = normalizePhone(req.body.phone);
+   if (!p) return fail(res, 400, 'رقم الهاتف غير صحيح');
+   const taken = await User.findOne({ phone: p, _id: { $ne: req.userId } }, '_id');
+   if (taken) return fail(res, 400, 'رقم الهاتف مستخدم في حساب آخر');
+   update.phone = p;
+ }
  try {
    await User.updateOne({ _id: req.userId }, { $set: update });
    res.status(200).json({ message: 'تم تحديث الملف الشخصي' });
@@ -2012,4 +2028,4 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 });
 
 // التشغيل في index.js
-module.exports = { app, User, Message, Job, Application, Rating, Report, Category, Offer, WalletTx, Setting, IkramItem, Material, MaterialOrder, Area, seedAreas, seedCategories, seedIkramItems };
+module.exports = { app, User, Message, Job, Application, Rating, Report, Category, Offer, WalletTx, Setting, IkramItem, Material, MaterialOrder, Area, WhatsAppOtpCode, seedAreas, seedCategories, seedIkramItems };
