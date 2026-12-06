@@ -25,7 +25,9 @@ export default function PostJobScreen({ navigation, route }) {
   const market = getMarket(DEFAULT_MARKET);
   const { categories, load } = useCategories();
   const { t, locField, locOption, fmtNum, fmtMoney } = useI18n();
-  const { wide } = useViewport();
+  const { wide, width } = useViewport();
+  // عدد أعمدة شبكة التصنيفات: تملأ العرض كله بلا صف ناقص ولا فراغ تحتها
+  const gridCols = width >= 1024 ? 6 : width >= 768 ? 5 : 4;
   useEffect(() => { load(); }, [load]);
   const list = categories.filter((c) => (c.section || 'services') === section);
   const [catId, setCatId] = useState(null);
@@ -56,6 +58,17 @@ export default function PostJobScreen({ navigation, route }) {
   const submit = async () => {
     if (!cat) return Alert.alert(t('common.error'), t('post.needCategory'));
     if (!title.trim()) return Alert.alert(t('common.error'), t('post.needTitle'));
+    const isNum = (v) => /^\d+(\.\d+)?$/.test(String(v).trim());
+    if (cat.schedule.hours === 'required' && !String(hours).trim()) return Alert.alert(t('common.error'), t('post.needHours'));
+    if (String(hours).trim() && !isNum(hours)) return Alert.alert(t('common.error'), t('post.badHours'));
+    if (!ikram && !String(salary).trim()) return Alert.alert(t('common.error'), t('post.needPrice'));
+    if (String(salary).trim() && !isNum(salary)) return Alert.alert(t('common.error'), t('post.badPrice'));
+    for (const f of cat.fields) {
+      const v = details[f.key];
+      if (f.type !== 'number') continue;
+      if (f.required && (v === undefined || String(v).trim() === '')) return Alert.alert(t('common.error'), t('post.needField', { field: locField(f) }));
+      if (v !== undefined && String(v).trim() !== '' && !isNum(v)) return Alert.alert(t('common.error'), t('post.badField', { field: locField(f) }));
+    }
     const body = { category: cat.id, title: title.trim(), description, details: {} };
     if (cat.schedule.hours !== 'none' && hours) body.hours = Number(hours);
     if (cat.schedule.startsAt !== 'none' && startsAt) {
@@ -92,21 +105,13 @@ export default function PostJobScreen({ navigation, route }) {
           {aiMade ? <View style={{ marginBottom: 14, gap: 6 }}><AiBadge /><Txt muted size={13}>{t('ai.postHint')}</Txt></View> : null}
         </View>
 
-        {wide ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
-            {list.map((c) => (
-              <CategoryTile key={c.id} category={c} on={catId === c.id} onPress={() => { setCatId(c.id); setDetails({}); }} size={64} />
-            ))}
-          </View>
-        ) : (
-          <View style={{ height: 132 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingVertical: 6, flexDirection: 'row', alignItems: 'center' }}>
-              {list.map((c) => (
-                <CategoryTile key={c.id} category={c} on={catId === c.id} onPress={() => { setCatId(c.id); setDetails({}); }} size={64} />
-              ))}
-            </ScrollView>
-          </View>
-        )}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 4 }}>
+          {list.map((c) => (
+            <View key={c.id} style={{ width: `${100 / gridCols}%`, alignItems: 'center', paddingVertical: 6 }}>
+              <CategoryTile category={c} on={catId === c.id} onPress={() => { setCatId(c.id); setDetails({}); }} size={64} />
+            </View>
+          ))}
+        </View>
 
         {cat && (
           <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
@@ -138,14 +143,14 @@ export default function PostJobScreen({ navigation, route }) {
               <WhenField label={cat.schedule.startsAt === 'required' ? t('post.when') : t('post.whenOptional')} value={startsAt} onChange={setStartsAt} />
             )}
             {cat.schedule.hours !== 'none' && (
-              <Field label={`${t('post.hoursLabel')}${cat.schedule.hours === 'required' ? ` ${t('common.required')}` : ` ${t('common.optional')}`}`} value={hours} onChangeText={setHours} keyboardType="numeric" placeholder="4" />
+              <Field label={`${t('post.hoursLabel')}${cat.schedule.hours === 'required' ? ` ${t('common.required')}` : ` ${t('common.optional')}`}`} value={hours} onChangeText={setHours} keyboardType="numeric" placeholder={t('post.hoursPh')} />
             )}
             <Field
               label={t('post.priceLabel', { basis, currency: 'ج.م' })}
               value={salary}
               onChangeText={setSalary}
               keyboardType="numeric"
-              placeholder={String(defaultPrice)}
+              placeholder={t('post.pricePh', { v: fmtNum(defaultPrice) })}
             />
             {liveTotal != null ? (
               <View style={{ marginTop: -6, marginBottom: 14, backgroundColor: c.accentSoft, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}>

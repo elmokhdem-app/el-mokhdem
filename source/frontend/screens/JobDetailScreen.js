@@ -62,16 +62,16 @@ export default function JobDetailScreen({ route, navigation }) {
   const showAction = (isOwner && ['open', 'assigned'].includes(job.status)) || (!isOwner);
 
   // على الشاشات العريضة: بطاقة السعر (أو بنود الإكرام) وبطاقة عن الطلب جانباً إلى جانب
-  const priceBlock = (
+  const priceBlock = (extra) => (
 job.agreedPrice != null ? (
-          <Section style={{ backgroundColor: c.accentSoft }}>
+          <Section style={[{ backgroundColor: c.accentSoft }, extra]}>
             <Txt muted size={12}>{t('jd.agreed')}</Txt>
             <Txt style={{ fontSize: 28, color: c.brandDeep }} bold>{fmtMoney(job.agreedPrice, cur)}</Txt>
             <Txt size={13} muted>{t('jd.materialsLabour', { m: fmtMoney(job.agreedMaterials, cur), l: fmtMoney(job.agreedLabour, cur) })}</Txt>
             {!isOwner && job.commissionPercent != null ? <Txt size={13} muted style={{ marginTop: 4 }}>{t('jd.commission', { p: job.commissionPercent, amt: fmtMoney(job.commissionAmount, cur) })}</Txt> : null}
           </Section>
         ) : job.salary != null && !ikram ? (
-          <Section>
+          <Section style={extra}>
             <Txt muted size={12}>{t('jd.proposed')}</Txt>
             <Txt style={{ fontSize: 28, color: c.accent }} bold>{fmtMoney(job.salary, cur)} <Txt muted size={14}>{basis}</Txt></Txt>
             {totalAmount != null ? (
@@ -91,9 +91,9 @@ job.agreedPrice != null ? (
           </Section>
         ) : null
   );
-  const itemsBlock = (
+  const itemsBlock = (extra) => (
 ikram && job.items && job.items.length ? (
-          <Section title={t('jd.items')} tone="ikram">
+          <Section title={t('jd.items')} tone="ikram" style={extra}>
             {job.items.map((l) => (
               <View key={l.code} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 5 }}>
                 <Txt size={14} style={{ flex: 1 }}>{l.nameAr} × {l.qty}{l.unitLabel ? ` (${l.unitLabel})` : ''}</Txt>
@@ -109,8 +109,8 @@ ikram && job.items && job.items.length ? (
           </Section>
         ) : null
   );
-  const aboutBlock = (
-<Section title={t('jd.about')}>
+  const aboutBlock = (extra) => (
+<Section title={t('jd.about')} style={extra}>
           <InfoRow icon="calendar" label={t('jd.when')} value={job.startsAt ? fmtDateTime(job.startsAt) : ''} />
           <InfoRow icon="clock" label={t('jd.duration')} value={job.hours ? t('jd.hoursN', { n: job.hours }) : ''} />
           <InfoRow icon="user" label={t('jd.worker')} value={isOwner ? job.assignedWorkerName : ''} />
@@ -139,14 +139,14 @@ ikram && job.items && job.items.length ? (
         </View>
 
         {wide ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 0 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>{ikram ? itemsBlock : priceBlock}</View>
-            <View style={{ flex: 1, minWidth: 0 }}>{aboutBlock}</View>
+          <View style={{ flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 0 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>{ikram ? itemsBlock({ flexGrow: 1 }) : priceBlock({ flexGrow: 1 })}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{aboutBlock({ flexGrow: 1 })}</View>
           </View>
         ) : null}
-        {wide ? null : priceBlock}
+        {wide ? null : priceBlock()}
 
-        {wide ? null : itemsBlock}
+        {wide ? null : itemsBlock()}
 
         {/* من هو صاحب الطلب: كل رقم هنا قادم من الخادم، وبلا تقييمات نقولها صراحة */}
         {!isOwner && job.ownerName ? (
@@ -166,7 +166,7 @@ ikram && job.items && job.items.length ? (
           </Section>
         ) : null}
 
-        {wide ? null : aboutBlock}
+        {wide ? null : aboutBlock()}
 
         {job.location ? (
           <Section title={t('jd.where')}>
