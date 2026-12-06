@@ -20,8 +20,18 @@ export function useViewport() {
 // لقطة آخر حالة لشريط التبويب: الرف الجانبي يعرض نفس العناصر ونفس المحدد
 // حتى يبقى التنقل ظاهرا على الشاشات التي تُفتح فوق التبويبات (تفاصيل طلب، محادثة...)
 let SNAP = { items: [], active: null };
-export const rememberTabs = (items, active) => { SNAP = { items, active }; };
+const SUBS = new Set();
+// الرف يُرسم خارج المستكشف، فلا يعيد اللهب عند تغيير التبويب من تلقاء نفسه:
+// نبلغ المشتركين صراحة عند كل تغيير حتى يتبع المحدد الشاشة الحالية
+export const rememberTabs = (items, active) => {
+  const same = SNAP.active === active && SNAP.items.length === items.length
+    && SNAP.items.every((it, i) => it.name === items[i].name && it.label === items[i].label);
+  if (same) return;
+  SNAP = { items, active };
+  SUBS.forEach((f) => f(SNAP));
+};
 export const tabsSnapshot = () => SNAP;
+export const subscribeTabs = (f) => { SUBS.add(f); return () => SUBS.delete(f); };
 
 // إطار سطح المكتب: عمود محتوى بعرض مقروء، والرف ثابت على يمينه (اتجاه عربي)
 const FALLBACK = [
@@ -38,8 +48,9 @@ const FALLBACK = [
 export function DesktopShell({ children, signedIn, onSelect }) {
   const { wide } = useViewport();
   const { t } = useI18n();
+  const [snap, setSnap] = React.useState(tabsSnapshot);
+  React.useEffect(() => subscribeTabs(setSnap), []);
   if (!wide || !signedIn) return children;
-  const snap = tabsSnapshot();
   const items = snap.items.length ? snap.items : FALLBACK.map((x) => ({ name: x.name, label: t(x.key) }));
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.colors.soft }}>

@@ -40,12 +40,11 @@ export default function BottomBar({ state, descriptors, navigation }) {
 
   // سطح المكتب: لا شريط هنا. الرف يرسمه الهيكل خارج المكدس (layout.js) حتى يبقى
   // ظاهرا على الشاشات المفتوحة فوق التبويبات، ونحفظ هنا لقطة العناصر والمحدد له.
-  if (wide) {
-    const items = routes.map((route) => ({ name: route.name, label: parts(route).label }));
-    const activeName = state.routes[state.index] ? state.routes[state.index].name : null;
-    rememberTabs(items, activeName);
-    return null;
-  }
+  const wideItems = routes.map((route) => ({ name: route.name, label: parts(route).label }));
+  const wideActive = state.routes[state.index] ? state.routes[state.index].name : null;
+  const wideKey = wideItems.map((x) => `${x.name}:${x.label}`).join('|') + '#' + wideActive;
+  React.useEffect(() => { if (wide) rememberTabs(wideItems, wideActive); /* eslint-disable-next-line */ }, [wideKey, wide]);
+  if (wide) return null;
 
   const glass = Platform.OS === 'web'
     ? { backgroundColor: 'rgba(255,255,255,0.66)', backdropFilter: 'blur(22px) saturate(150%)', WebkitBackdropFilter: 'blur(22px) saturate(150%)' }

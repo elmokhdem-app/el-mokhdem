@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSession } from '../components/Session';
 import { Screen, Txt, Card, Field, Btn, Stars, TierBadge, Avatar, LanguageSwitch } from '../components/ui';
 import { useI18n } from '../i18n';
+import { CONTENT_MAX } from '../components/layout';
 import { useCategories } from '../components/Categories';
 import { Chip } from './PostJobScreen';
 
@@ -44,7 +45,7 @@ export default function ProfileScreen({ navigation }) {
   if (!user) return <Screen />;
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingVertical: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ paddingVertical: 12, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar name={user.name} photo={user.photo} size={52} />
