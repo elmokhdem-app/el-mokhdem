@@ -313,6 +313,7 @@ export default {
   'docs.rejectedWhy': "Reason: {note}",
   'docs.uploadNew': "Upload a new photo",
   'docs.upload': "Upload document photo",
+  'docs.camera': "Take a photo",
   'docs.received': "Received. It is now under admin review.",
   'docs.uploadFail': "Upload failed",
   'app.ikramNote': "Ikram orders have fixed prices: choose an approved provider and the order is assigned at the statement price, with no negotiation.",
