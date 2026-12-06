@@ -177,18 +177,38 @@ export default function SearchScreen({ navigation, section = 'services' }) {
       {error ? <Txt tone="danger" style={{ paddingHorizontal: 20, paddingVertical: 10 }}>{error}</Txt> : null}
 
       {gate ? (
-        <Card style={{ marginTop: 8 }}>
-          <Txt variant="h2">{gate.code === 'wallet_required' ? t('services.walletGateTitle') : t('services.verifyGateTitle')}</Txt>
-          <Txt muted size={14} style={{ marginTop: 6 }}>{gate.code === 'wallet_required' ? t('services.walletGateBody') : t('services.verifyGateBody')}</Txt>
-          {(gate.missing || []).map((m) => (
-            <Txt key={m.type} size={14} style={{ marginTop: 4 }}>• {loc(m.label)}: {{ missing: t('docs.missing'), pending: t('status.pending'), rejected: t('status.rejected'), years_too_low: t('docs.yearsTooLow') }[m.state]}</Txt>
-          ))}
-          <View style={{ height: 12 }} />
-          <Btn title={gate.code === 'wallet_required' ? t('services.openWallet') : t('services.uploadDocs')} onPress={() => navigation.navigate(gate.code === 'wallet_required' ? 'Wallet' : 'Documents')} />
-        </Card>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 }}>
+          <Card style={{ alignItems: 'center', paddingVertical: 26 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.colors.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+              <Icon name={gate.code === 'wallet_required' ? 'wallet-outline' : 'shield-checkmark-outline'} size={26} />
+            </View>
+            <Txt variant="h2" style={{ textAlign: 'center' }}>{gate.code === 'wallet_required' ? t('services.walletGateTitle') : t('services.verifyGateTitle')}</Txt>
+            <Txt muted size={14} style={{ marginTop: 6, textAlign: 'center', lineHeight: 22 }}>{gate.code === 'wallet_required' ? t('services.walletGateBody') : t('services.verifyGateBody')}</Txt>
+            {(gate.missing || []).map((m) => (
+              <Txt key={m.type} size={14} style={{ marginTop: 4, textAlign: 'center' }}>• {loc(m.label)}: {{ missing: t('docs.missing'), pending: t('status.pending'), rejected: t('status.rejected'), years_too_low: t('docs.yearsTooLow') }[m.state]}</Txt>
+            ))}
+            {gate.code !== 'wallet_required' ? (
+              <View style={{ alignSelf: 'stretch', marginTop: 18, gap: 10 }}>
+                {[t('services.gateStep1'), t('services.gateStep2'), t('services.gateStep3')].map((step, i) => (
+                  <View key={step} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors.soft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Txt size={12} bold>{i + 1}</Txt>
+                    </View>
+                    <Txt size={13.5} style={{ flex: 1, lineHeight: 21 }}>{step}</Txt>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={{ height: 18 }} />
+            <Btn title={gate.code === 'wallet_required' ? t('services.openWallet') : t('services.uploadDocs')} onPress={() => navigation.navigate(gate.code === 'wallet_required' ? 'Wallet' : 'Documents')} style={{ alignSelf: 'stretch' }} />
+            {gate.code !== 'wallet_required' ? (
+              <Txt muted size={12.5} style={{ marginTop: 14, textAlign: 'center', lineHeight: 20 }}>{t('services.gateNote')}</Txt>
+            ) : null}
+          </Card>
+        </ScrollView>
       ) : null}
 
-      {loading && !all.length ? <SkeletonList rows={5} /> : (
+      {gate ? null : loading && !all.length ? <SkeletonList rows={5} /> : (
         <FlatList
           style={{ flex: 1 }}
           key={`cols-${columns}`}

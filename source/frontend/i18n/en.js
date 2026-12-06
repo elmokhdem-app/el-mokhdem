@@ -106,6 +106,10 @@ export default {
   'services.openWallet': 'Open wallet',
   'services.verifyGateTitle': 'Finish your registration to see requests',
   'services.verifyGateBody': 'Requests appear after an admin approves your documents.',
+  'services.gateStep1': 'Upload your documents with the button below, straight from your phone camera',
+  'services.gateStep2': 'The administration reviews them, usually within one working day',
+  'services.gateStep3': 'Open orders in your area appear and you can start applying',
+  'services.gateNote': 'This is the normal state for a new account, not an app error. Your account works; only the documents are missing.',
   'services.uploadDocs': 'Upload documents',
 
   'ikram.title': 'Ikram',

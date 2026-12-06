@@ -106,6 +106,10 @@ export default {
   'services.openWallet': 'فتح المحفظة',
   'services.verifyGateTitle': 'أكمل تسجيلك لترى الطلبات',
   'services.verifyGateBody': 'لا تظهر الطلبات إلا بعد أن تعتمد الإدارة مستنداتك.',
+  'services.gateStep1': 'ارفع المستندات من الزر أدناه، من كاميرا الموبايل مباشرة',
+  'services.gateStep2': 'تراجعها الإدارة، والمراجعة تأخذ عادة يوم عمل واحد',
+  'services.gateStep3': 'تظهر الطلبات المفتوحة في منطقتك وتبدأ التقديم عليها',
+  'services.gateNote': 'ده الوضع الطبيعي لأي حساب جديد، مش خطأ في التطبيق. حسابك شغال وجاهز، ناقص المستندات بس.',
   'services.uploadDocs': 'رفع المستندات',
 
   'ikram.title': 'إكرام',
